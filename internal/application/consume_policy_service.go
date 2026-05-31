@@ -86,8 +86,10 @@ func (s *ConsumePolicyService) consume(ctx context.Context, policyID string) err
 		return fmt.Errorf("unable to update policy: %w", err)
 	}
 
-	// generate PDF
-	time.Sleep(time.Second * 5)
+	// 1. Simulate PDF Generation
+	if err := s.generatePDF(ctx, policy); err != nil {
+		return fmt.Errorf("PDF generation failed: %w", err)
+	}
 
 	if err := policy.MarkAsGenerated(); err != nil {
 		return err
@@ -97,8 +99,10 @@ func (s *ConsumePolicyService) consume(ctx context.Context, policyID string) err
 		return fmt.Errorf("unable to update policy: %w", err)
 	}
 
-	// send PDF to email
-	time.Sleep(time.Second * 2)
+	// 2. Simulate Email Dispatch
+	if err := s.sendEmail(ctx, policy); err != nil {
+		return fmt.Errorf("email delivery failed: %w", err)
+	}
 
 	if err := policy.MarkAsSent(); err != nil {
 		return err
@@ -109,4 +113,30 @@ func (s *ConsumePolicyService) consume(ctx context.Context, policyID string) err
 	}
 
 	return nil
+}
+
+func (s *ConsumePolicyService) generatePDF(ctx context.Context, policy *domain.Policy) error {
+	slog.Info("Generating PDF document", "policy_id", policy.Id(), "product_name", policy.ProductName())
+	
+	// Simulate work
+	select {
+	case <-time.After(time.Second * 5):
+		slog.Debug("PDF document generated successfully", "policy_id", policy.Id())
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (s *ConsumePolicyService) sendEmail(ctx context.Context, policy *domain.Policy) error {
+	slog.Info("Sending policy document via email", "policy_id", policy.Id(), "recipient", policy.CustomerEmail())
+	
+	// Simulate work
+	select {
+	case <-time.After(time.Second * 2):
+		slog.Debug("Email sent successfully", "policy_id", policy.Id(), "recipient", policy.CustomerEmail())
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
