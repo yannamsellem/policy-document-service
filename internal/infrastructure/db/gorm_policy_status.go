@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/yannamsellem/policy-document-service/internal/domain"
 	"gorm.io/gorm"
@@ -35,6 +36,8 @@ func (r *gormPolicyRepository) Create(ctx context.Context, policy *domain.Policy
 		return fmt.Errorf("failed to create policy in db: %w", err)
 	}
 
+	slog.Debug("Policy persisted in database", "policy_id", policy.Id())
+
 	return nil
 }
 
@@ -47,6 +50,8 @@ func (r *gormPolicyRepository) Update(ctx context.Context, policy *domain.Policy
 		Error; err != nil {
 		return fmt.Errorf("unable to update policy in db: %w", err)
 	}
+
+	slog.Debug("Policy status updated in database", "policy_id", policy.Id(), "status", policy.Status().String())
 
 	return nil
 }

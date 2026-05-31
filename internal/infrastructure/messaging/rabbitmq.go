@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 
 	"github.com/rabbitmq/amqp091-go"
 	"github.com/yannamsellem/policy-document-service/internal/application"
@@ -45,6 +45,8 @@ func NewRabbitMQEventBus(url string) (*RabbitMQEventBus, error) {
 		bus.Close()
 		return nil, err
 	}
+
+	slog.Info("RabbitMQ EventBus initialized")
 
 	return bus, nil
 }
@@ -125,6 +127,8 @@ func (b *RabbitMQEventBus) PublishPolicyCreated(ctx context.Context, policyID st
 		return fmt.Errorf("failed to publish to queue: %w", err)
 	}
 
+	slog.Debug("Policy created event published", "policy_id", policyID)
+
 	return nil
 }
 
@@ -154,10 +158,12 @@ func (b *RabbitMQEventBus) ConsumePolicyCreated(ctx context.Context) (<-chan app
 		for d := range deliveries {
 			var payload policyPayload
 			if err := json.Unmarshal(d.Body, &payload); err != nil {
-				log.Println("invalid payload received")
+				slog.Error("invalid payload received from RabbitMQ", "error", err)
 				_ = d.Nack(false, false)
 				continue
 			}
+
+			slog.Debug("Message received from RabbitMQ", "policy_id", payload.PolicyID)
 
 			msg := d
 

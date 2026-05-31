@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -19,6 +19,8 @@ import (
 )
 
 func main() {
+	// Initialize global structured logger
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 
 	flags := make([]cli.Flag, 0)
 	flags = append(flags, DBFlags()...)
@@ -96,13 +98,14 @@ func main() {
 	}
 
 	if err := app.Run(context.Background(), os.Args); err != nil {
-		log.Fatalf("Execution failed: %v", err)
+		slog.Error("Execution failed", "error", err)
+		os.Exit(1)
 	}
 
 }
 
 func runServer(ctx context.Context, db *gorm.DB, amqp *messaging.RabbitMQEventBus, address string) error {
-	log.Println("Starting Policy Document Service HTTP Server...")
+	slog.Info("Starting Policy Document Service HTTP Server")
 
 	repo := infraDB.NewGormPolicyRepository(db)
 	service := application.NewCreatePolicyService(amqp, repo)
@@ -121,18 +124,18 @@ func runServer(ctx context.Context, db *gorm.DB, amqp *messaging.RabbitMQEventBu
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 
 	go func() {
-		log.Println("HTTP Server is listening", "address", address)
+		slog.Info("HTTP Server is listening", "address", address)
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Println("HTTP server failed", "error", err)
+			slog.Error("HTTP server failed", "error", err)
 			os.Exit(1)
 		}
 	}()
 
 	select {
 	case <-stop:
-		log.Println("Shutting down HTTP server gracefully...")
+		slog.Info("Shutting down HTTP server gracefully...")
 	case <-ctx.Done():
-		log.Println("Context cancelled, shutting down HTTP server gracefully...")
+		slog.Info("Context cancelled, shutting down HTTP server gracefully...")
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -142,12 +145,12 @@ func runServer(ctx context.Context, db *gorm.DB, amqp *messaging.RabbitMQEventBu
 		return fmt.Errorf("server shutdown failed: %w", err)
 	}
 
-	log.Println("Server exited cleanly")
+	slog.Info("Server exited cleanly")
 	return nil
 }
 
 func runWorker(ctx context.Context, db *gorm.DB, amqp *messaging.RabbitMQEventBus) error {
-	log.Println("Starting RabbitMQ Worker...")
+	slog.Info("Starting RabbitMQ Worker")
 
 	repo := infraDB.NewGormPolicyRepository(db)
 	service := application.NewConsumePolicyService(amqp, repo)
@@ -156,6 +159,6 @@ func runWorker(ctx context.Context, db *gorm.DB, amqp *messaging.RabbitMQEventBu
 		return fmt.Errorf("worker execution stopped with error: %w", err)
 	}
 
-	log.Println("Worker exited cleanly")
+	slog.Info("Worker exited cleanly")
 	return nil
 }

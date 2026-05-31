@@ -119,6 +119,7 @@ make help
 * **Decoupled Messaging**: The asynchronous worker loops over a generic Go channel wrapper (`application.QueueMessage`), completely isolating the application layer from the underlying `amqp091` library.
 * **Graceful Shutdown**: Both the HTTP Server and the RabbitMQ Worker listen to OS signals (`SIGINT`, `SIGTERM`) and leverage Go's `context.Context` to finish ongoing operations cleanly before exiting.
 * **CLI Driven**: Built using `urfave/cli/v3`, providing a robust interface for both server and worker commands with environment variable support for configuration.
+* **Structured Logging**: Uses Go's native `log/slog` for JSON-formatted, structured logging across all layers, ensuring high observability and easy integration with log aggregators.
 
 ---
 
@@ -126,16 +127,12 @@ make help
 
 The following features are planned for upcoming development phases:
 
-### 1. Structured Logging with `log/slog`
-
-Replace the standard `log` package with Go's native `log/slog` to provide structured, JSON-formatted logging across all layers. This will improve observability and seamlessly integrate with log aggregators (e.g., Datadog, Grafana Loki).
-
-### 2. Comprehensive Unit & Integration Testing
+### 1. Comprehensive Unit & Integration Testing
 
 * Implement mocking for `PolicyRepository` and `EventBus` ports to write isolated unit tests for `CreatePolicyService` and `ConsumePolicyService`.
 * Add infrastructure integration tests utilizing `testcontainers-go` to validate GORM queries against a real PostgreSQL instance and topology bindings against RabbitMQ.
 
-### 3. Robust Idempotency Management (Technical Table Approach)
+### 2. Robust Idempotency Management (Technical Table Approach)
 
 To safeguard the system against network timeouts and duplicate payloads, we will introduce a transport-level Idempotency layer.
 

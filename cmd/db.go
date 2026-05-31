@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 
 	"github.com/urfave/cli/v3"
 	"gorm.io/driver/postgres"
@@ -58,7 +58,7 @@ func InitDB(cmd *cli.Command) (*gorm.DB, error) {
 		dbURL = fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable TimeZone=UTC", host, user, password, dbname, port)
 	}
 
-	log.Printf("Connecting to database...")
+	slog.Info("Connecting to database...")
 	db, err := gorm.Open(postgres.Open(dbURL), &gorm.Config{})
 	if err != nil {
 		return nil, err

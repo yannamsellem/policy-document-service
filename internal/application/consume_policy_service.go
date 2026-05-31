@@ -3,7 +3,7 @@ package application
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"time"
 
 	"github.com/yannamsellem/policy-document-service/internal/domain"
@@ -37,17 +37,17 @@ func (s *ConsumePolicyService) Execute(ctx context.Context) error {
 	for {
 		select {
 		case <-ctx.Done():
-			log.Println("Worker stopping: context cancelled")
+			slog.Info("Worker stopping: context cancelled")
 			return ctx.Err()
 
 		case msg, ok := <-deliveries:
 			if !ok {
-				log.Println("Worker stopping: deliveries channel closed")
+				slog.Info("Worker stopping: deliveries channel closed")
 				return nil
 			}
 
 			if err := s.consume(ctx, msg.PolicyID); err != nil {
-				log.Printf("failed to consume policy %s: %v", msg.PolicyID, err)
+				slog.Error("failed to consume policy", "policy_id", msg.PolicyID, "error", err)
 
 				switch err {
 				case domain.ErrPolicyNotFound:
@@ -60,10 +60,10 @@ func (s *ConsumePolicyService) Execute(ctx context.Context) error {
 			}
 
 			if err := msg.Ack(); err != nil {
-				log.Printf("failed to ack message for policy %s: %v", msg.PolicyID, err)
+				slog.Error("failed to ack message for policy", "policy_id", msg.PolicyID, "error", err)
 			}
 
-			log.Printf("Policy %s successfully generated and sent", msg.PolicyID)
+			slog.Info("Policy successfully generated and sent", "policy_id", msg.PolicyID)
 		}
 	}
 }
