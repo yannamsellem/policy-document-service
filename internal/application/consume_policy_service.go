@@ -20,12 +20,25 @@ type EventConsumer interface {
 }
 
 type ConsumePolicyService struct {
-	consumer EventConsumer
-	repo     domain.PolicyRepository
+	consumer      EventConsumer
+	repo          domain.PolicyRepository
+	sleepDuration time.Duration
+	emailDuration time.Duration
 }
 
 func NewConsumePolicyService(consumer EventConsumer, repo domain.PolicyRepository) *ConsumePolicyService {
-	return &ConsumePolicyService{consumer, repo}
+	return &ConsumePolicyService{
+		consumer:      consumer,
+		repo:          repo,
+		sleepDuration: time.Second * 5,
+		emailDuration: time.Second * 2,
+	}
+}
+
+func (s *ConsumePolicyService) WithDurations(sleep, email time.Duration) *ConsumePolicyService {
+	s.sleepDuration = sleep
+	s.emailDuration = email
+	return s
 }
 
 func (s *ConsumePolicyService) Execute(ctx context.Context) error {
@@ -120,7 +133,7 @@ func (s *ConsumePolicyService) generatePDF(ctx context.Context, policy *domain.P
 	
 	// Simulate work
 	select {
-	case <-time.After(time.Second * 5):
+	case <-time.After(s.sleepDuration):
 		slog.Debug("PDF document generated successfully", "policy_id", policy.Id())
 		return nil
 	case <-ctx.Done():
@@ -133,7 +146,7 @@ func (s *ConsumePolicyService) sendEmail(ctx context.Context, policy *domain.Pol
 	
 	// Simulate work
 	select {
-	case <-time.After(time.Second * 2):
+	case <-time.After(s.emailDuration):
 		slog.Debug("Email sent successfully", "policy_id", policy.Id(), "recipient", policy.CustomerEmail())
 		return nil
 	case <-ctx.Done():

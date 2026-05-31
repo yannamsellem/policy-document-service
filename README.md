@@ -67,7 +67,32 @@ make run
 make run-worker
 ```
 
-### 4. Production Build & Clean
+### 4. Running Tests
+
+The project includes unit tests and infrastructure integration tests (PostgreSQL/RabbitMQ):
+
+```bash
+# Run all tests (Unit + Integration)
+# Note: Requires Docker to be running for integration tests
+make test
+
+# Run only unit tests
+make test-short
+```
+
+### 5. Mock Generation
+
+The project uses `go.uber.org/mock` (gomock) for unit test isolation. If you modify any interfaces in the `domain` or `application` layers, you must regenerate the mocks:
+
+```bash
+# Install mockgen if not already present
+go install go.uber.org/mock/mockgen@latest
+
+# Regenerate all mocks
+make generate-mocks
+```
+
+### 6. Production Build & Clean
 
 ```bash
 # Build the production-ready binary under bin/cli
@@ -120,6 +145,7 @@ make help
 * **Graceful Shutdown**: Both the HTTP Server and the RabbitMQ Worker listen to OS signals (`SIGINT`, `SIGTERM`) and leverage Go's `context.Context` to finish ongoing operations cleanly before exiting.
 * **CLI Driven**: Built using `urfave/cli/v3`, providing a robust interface for both server and worker commands with environment variable support for configuration.
 * **Structured Logging**: Uses Go's native `log/slog` for JSON-formatted, structured logging across all layers, ensuring high observability and easy integration with log aggregators.
+* **Comprehensive Testing Suite**: Unit tests using `gomock` for isolated business logic validation and integration tests using `testcontainers-go` for real-world infrastructure verification.
 
 ---
 
@@ -127,12 +153,7 @@ make help
 
 The following features are planned for upcoming development phases:
 
-### 1. Comprehensive Unit & Integration Testing
-
-* Implement mocking for `PolicyRepository` and `EventBus` ports to write isolated unit tests for `CreatePolicyService` and `ConsumePolicyService`.
-* Add infrastructure integration tests utilizing `testcontainers-go` to validate GORM queries against a real PostgreSQL instance and topology bindings against RabbitMQ.
-
-### 2. Robust Idempotency Management (Technical Table Approach)
+### 1. Robust Idempotency Management (Technical Table Approach)
 
 To safeguard the system against network timeouts and duplicate payloads, we will introduce a transport-level Idempotency layer.
 

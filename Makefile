@@ -42,6 +42,18 @@ run: ## Run server with Go Run command
 run-worker: ## Run worker with Go Run command
 	go run cmd/*.go worker
 
+test: ## Run all tests (Unit + Integration)
+	go test -v ./...
+
+test-short: ## Run only unit tests
+	go test -v -short ./...
+
+generate-mocks: ## Generate mocks for unit tests
+	mkdir -p internal/application/mocks
+	mockgen -destination=internal/application/mocks/mock_repository.go -package=mocks github.com/yannamsellem/policy-document-service/internal/domain PolicyRepository
+	mockgen -destination=internal/application/mocks/mock_eventbus.go -package=mocks github.com/yannamsellem/policy-document-service/internal/application EventBus
+	mockgen -destination=internal/application/mocks/mock_eventconsumer.go -package=mocks github.com/yannamsellem/policy-document-service/internal/application EventConsumer
+
 .PHONY: clean
 clean: ## Clean bin folder
 	@rm -rf bin
