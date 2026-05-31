@@ -146,6 +146,7 @@ make help
 * **CLI Driven**: Built using `urfave/cli/v3`, providing a robust interface for both server and worker commands with environment variable support for configuration.
 * **Structured Logging**: Uses Go's native `log/slog` for JSON-formatted, structured logging across all layers, ensuring high observability and easy integration with log aggregators.
 * **Comprehensive Testing Suite**: Unit tests using `gomock` for isolated business logic validation and integration tests using `testcontainers-go` for real-world infrastructure verification.
+* **Robust Idempotency Management**: Transport-level idempotency layer using a technical table approach (RFC 9218). It guarantees deterministic behavior for retried requests by caching final response bodies and detecting payload mismatches.
 
 ---
 
@@ -153,9 +154,10 @@ make help
 
 The following features are planned for upcoming development phases:
 
-### 1. Robust Idempotency Management (Technical Table Approach)
+### 1. Advanced Metrics & Monitoring
 
-To safeguard the system against network timeouts and duplicate payloads, we will introduce a transport-level Idempotency layer.
+Integrate Prometheus metrics and Grafana dashboards to monitor service health, request latency, and queue depths.
 
-* Introduce a specialized `idempotency_keys` infrastructure table using a composite unique key (`merchant_id`, `idempotency_key`).
-* Implement an API Middleware that computes a request body hash (`request_hash`), locks in-flight operations, and caches final response bodies to guarantee strict deterministic behavior (RFC 9218) without invoking core domain logic on retries.
+### 2. Distributed Tracing with OpenTelemetry
+
+Implement distributed tracing to visualize the request lifecycle across the HTTP server and the asynchronous RabbitMQ worker.

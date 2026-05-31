@@ -41,3 +41,18 @@ func FromDomain(policy *domain.Policy) *PolicyModel {
 		Status:                 int(policy.Status()),
 	}
 }
+
+type IdempotencyKeyModel struct {
+	Key          string  `gorm:"column:key;primaryKey"`
+	RequestHash  string  `gorm:"column:request_hash;not null"`
+	Status       int     `gorm:"type:smallint;column:status;not null"`
+	ResponseCode int     `gorm:"column:response_code"`
+	ResponseBody *string `gorm:"column:response_body;type:jsonb"`
+
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (i IdempotencyKeyModel) TableName() string {
+	return "idempotency_keys"
+}

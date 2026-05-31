@@ -53,6 +53,8 @@ generate-mocks: ## Generate mocks for unit tests
 	mockgen -destination=internal/application/mocks/mock_repository.go -package=mocks github.com/yannamsellem/policy-document-service/internal/domain PolicyRepository
 	mockgen -destination=internal/application/mocks/mock_eventbus.go -package=mocks github.com/yannamsellem/policy-document-service/internal/application EventBus
 	mockgen -destination=internal/application/mocks/mock_eventconsumer.go -package=mocks github.com/yannamsellem/policy-document-service/internal/application EventConsumer
+	mkdir -p internal/interface/http/middleware/mocks
+	mockgen -destination=internal/interface/http/middleware/mocks/mock_store.go -package=mocks github.com/yannamsellem/policy-document-service/internal/interface/http/middleware IdempotencyStore
 
 .PHONY: clean
 clean: ## Clean bin folder

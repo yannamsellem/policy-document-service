@@ -15,6 +15,7 @@ import (
 	infraDB "github.com/yannamsellem/policy-document-service/internal/infrastructure/db"
 	"github.com/yannamsellem/policy-document-service/internal/infrastructure/messaging"
 	infraHttp "github.com/yannamsellem/policy-document-service/internal/interface/http"
+	"github.com/yannamsellem/policy-document-service/internal/interface/http/middleware"
 	"gorm.io/gorm"
 )
 
@@ -108,15 +109,21 @@ func runServer(ctx context.Context, db *gorm.DB, amqp *messaging.RabbitMQEventBu
 	slog.Info("Starting Policy Document Service HTTP Server")
 
 	repo := infraDB.NewGormPolicyRepository(db)
+	idempotencyStore := infraDB.NewGormIdempotencyStore(db)
+
 	service := application.NewCreatePolicyService(amqp, repo)
 	handler := infraHttp.NewPolicyHandler(service)
 
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
+	// Apply Idempotency Middleware
+	var rootHandler http.Handler = mux
+	rootHandler = middleware.IdempotencyMiddleware(idempotencyStore)(rootHandler)
+
 	server := &http.Server{
 		Addr:    address,
-		Handler: mux,
+		Handler: rootHandler,
 	}
 
 	// Graceful shutdown channel
